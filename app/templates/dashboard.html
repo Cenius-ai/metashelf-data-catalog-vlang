@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Welcome back, {{ current_user.display_name.split(' ')[0] }}</h1>
+    <p class="page-head__meta">Your datasets, the stewardship you gained, and every request you have in flight.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="/datasets/new">New dataset</a>
+    <a class="btn btn--secondary" href="/requests">Requests{% if nav_pending %} ({{ nav_pending }}){% endif %}</a>
+  </div>
+</div>
+
+<div class="stat-row">
+  <div class="stat">
+    <p class="stat__label">Datasets owned</p>
+    <p class="stat__value">{{ all_owned|length }}</p>
+    <p class="stat__foot">{{ gained|length }} gained through requests</p>
+  </div>
+  <div class="stat">
+    <p class="stat__label">All-time queries</p>
+    <p class="stat__value">{{ total_queries|compact }}</p>
+    <p class="stat__foot">Across the datasets you own</p>
+  </div>
+  <div class="stat">
+    <p class="stat__label">Requests to decide</p>
+    <p class="stat__value">{{ pending_incoming|length }}</p>
+    <p class="stat__foot">{{ incoming_count }} incoming in total</p>
+  </div>
+  <div class="stat">
+    <p class="stat__label">My open requests</p>
+    <p class="stat__value">{{ pending_out_count }}</p>
+    <p class="stat__foot">{{ approved_out|length }} approved so far</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel__head">
+        <h2>My datasets</h2>
+        <span class="panel__hint">{{ owned|length }} owned directly</span>
+      </div>
+      {% if owned %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption class="visually-hidden">Datasets you own</caption>
+          <thead>
+            <tr>
+              <th scope="col">Dataset</th>
+              <th scope="col" class="num">Columns</th>
+              <th scope="col" class="num">Queries</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for dataset in owned %}
+            <tr>
+              <td data-label="Dataset">
+                <a class="row-title" href="/datasets/{{ dataset.slug }}">{{ dataset.name }}</a>
+                <p class="row-sub">Updated {{ dataset.updated_at|relative_time }}</p>
+              </td>
+              <td class="num" data-label="Columns">{{ dataset.column_count }}</td>
+              <td class="num" data-label="Queries">{{ dataset.query_count|thousands }}</td>
+              <td data-label="Status">
+                {% if dataset.archived_at %}
+                  <span class="status status--archived">Archived</span>
+                {% else %}
+                  <span class="status status--live">Live</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty empty--inline">
+        <h2>You do not own any datasets yet</h2>
+        <p>Create your first dataset to give it a description, schema, tags and a glossary.</p>
+        <a class="btn btn--primary" href="/datasets/new">Create your first dataset</a>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Datasets I steward after approved requests</h2>
+        <span class="panel__hint">{{ gained|length }}</span>
+      </div>
+      {% if gained %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Dataset</th>
+                <th scope="col" class="num">Queries</th>
+                <th scope="col">Gained</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for dataset in gained %}
+              <tr>
+                <td data-label="Dataset"><a class="row-title" href="/datasets/{{ dataset.slug }}">{{ dataset.name }}</a></td>
+                <td class="num" data-label="Queries">{{ dataset.query_count|thousands }}</td>
+                <td data-label="Gained">Approved transfer</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small muted">No ownership transfers yet. Browse the catalog and request a dataset that needs a steward.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>My ownership requests</h2>
+        <a class="panel__hint" href="/requests">Open Requests</a>
+      </div>
+      {% if requests_out %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Dataset</th>
+                <th scope="col">Status</th>
+                <th scope="col">Requested</th>
+                <th scope="col">Decided</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in requests_out %}
+              <tr>
+                <td data-label="Dataset"><a class="row-title" href="/datasets/{{ item.dataset_slug }}">{{ item.dataset_name }}</a></td>
+                <td data-label="Status"><span class="status status--{{ item.status }}">{{ item.status|capitalize }}</span></td>
+                <td data-label="Requested">{{ item.created_at|relative_time }}</td>
+                <td data-label="Decided">{{ item.decided_at|human_date if item.decided_at else '—' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small muted">You have not requested ownership of any dataset yet.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel panel--tint">
+      <div class="panel__head">
+        <h2>Top 10 by usage</h2>
+        <a class="panel__hint" href="/leaderboard">Full leaderboard</a>
+      </div>
+      {% if top_ten %}
+        <ul class="top-strip">
+          {% for dataset in top_ten %}
+          <li>
+            <a class="top-strip__item" href="/datasets/{{ dataset.slug }}">
+              <span class="rank{% if loop.index <= 3 %} rank--top{% endif %}">{{ loop.index }}</span>
+              <span class="top-strip__name">{{ dataset.name }}</span>
+              <span class="top-strip__count">{{ dataset.query_count|compact }}</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small muted">No datasets in the catalog yet — the strip fills as soon as one exists.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>Awaiting your decision</h2>
+        <a class="panel__hint" href="/requests">Review</a>
+      </div>
+      {% if pending_incoming %}
+        <ul class="term-list">
+          {% for item in pending_incoming %}
+          <li class="term-card">
+            <div class="term-card__head">
+              <a class="row-title" href="/datasets/{{ item.dataset_slug }}">{{ item.dataset_name }}</a>
+              <span class="status status--pending">Pending</span>
+            </div>
+            <p class="small muted">{{ item.requester_name }} · {{ item.created_at|relative_time }}</p>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small muted">Nothing waiting on you. Requests on the datasets you own appear here.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong{% endblock %}
+
+{% block content %}
+<div class="panel auth-card">
+  <span class="eyebrow">500 · Server error</span>
+  <h1>Something went wrong on our side</h1>
+  <p class="dataset-desc">
+    The request could not be completed. The details have been written to the server log.
+    Nothing you typed has been stored — retry the action, or go back to the catalog.
+  </p>
+  <div class="form-actions">
+    <a class="btn btn--primary" href="/catalog">Back to the catalog</a>
+    {% if current_user %}<a class="btn btn--secondary" href="/dashboard">Your dashboard</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

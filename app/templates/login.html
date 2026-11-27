@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <section class="auth-pitch">
+    <span class="eyebrow">Data catalog</span>
+    <h1>Find the table you need — and the person who owns it.</h1>
+    <p>Metashelf indexes every dataset with its schema, tags and glossary terms, ranks them by real query usage, and gives stewardship a paper trail.</p>
+    <ul class="auth-points">
+      <li>Browse schemas with typed columns before you write a query.</li>
+      <li>See which tables the organisation actually queries, ranked.</li>
+      <li>Request ownership of an unmaintained dataset in one click.</li>
+    </ul>
+  </section>
+
+  <section class="auth-card" aria-labelledby="login-heading">
+    <h2 id="login-heading">Sign in</h2>
+    <p class="auth-card__sub">Use your work e-mail address to reach the catalog.</p>
+
+    {% if form_error %}
+      <div class="notice notice--error" role="alert">{{ form_error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login" novalidate>
+      <input type="hidden" name="next" value="{{ next_target }}">
+      <div class="stack stack--tight">
+        <div class="field">
+          <label class="field__label" for="email">E-mail</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="username"
+                 inputmode="email" value="{{ email }}" required
+                 {% if errors.email %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+          {% if errors.email %}<p class="field__error" id="email-error">{{ errors.email }}</p>{% endif %}
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="password">Password</label>
+          <div class="password-row">
+            <input class="input" id="password" name="password" type="password"
+                   autocomplete="current-password" required
+                   {% if errors.password %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+            <button class="btn btn--secondary" type="button" data-password-toggle
+                    data-target="#password" aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+          {% if errors.password %}<p class="field__error" id="password-error">{{ errors.password }}</p>{% endif %}
+        </div>
+
+        <button class="btn btn--primary btn--block" type="submit" data-busy="Signing in…">Sign in</button>
+      </div>
+    </form>
+
+    <div class="demo-box">
+      <strong>Demo accounts</strong>
+      <dl>
+        <dt>Admin</dt>
+        <dd>cenius@cenius.ai / cenius</dd>
+        <dt>Catalog admin</dt>
+        <dd>admin@metashelf.dev / metashelf-admin</dd>
+        <dt>Owner</dt>
+        <dd>priya.raman@metashelf.dev / demo1234</dd>
+      </dl>
+      <p class="small muted demo-box__hint">Demo: cenius@cenius.ai / cenius</p>
+    </div>
+
+    <p class="auth-switch">No account yet? <a href="/signup">Create one</a> — or <a href="/catalog">browse the catalog</a> without signing in.</p>
+  </section>
+</div>
+{% endblock %}

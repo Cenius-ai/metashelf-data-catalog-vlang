@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Popularity leaderboard</h1>
+    <p class="page-head__meta">
+      All-time query usage. The ranking uses query count, then creation date, then id — exactly the
+      order of the <a href="/catalog?sort=popular">catalog Popular view</a>, so the two never disagree.
+    </p>
+  </div>
+</div>
+
+{% if ranked %}
+<div class="table-wrap">
+  <table class="data-table">
+    <caption class="visually-hidden">Datasets ranked by all-time query count</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="col-tight">Rank</th>
+        <th scope="col">Dataset</th>
+        <th scope="col">Owner</th>
+        <th scope="col" class="num">Columns</th>
+        <th scope="col" class="num">Queries</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for dataset in ranked %}
+      <tr>
+        <td data-label="Rank">
+          <span class="rank{% if loop.index <= 3 %} rank--top{% endif %}">{{ loop.index }}</span>
+        </td>
+        <td class="cell-main" data-label="">
+          <div class="dataset-head">
+            <span class="mark mark--sm" aria-hidden="true"><span>{{ dataset.name|initial }}</span></span>
+            <div class="dataset-head__body">
+              <a class="row-title" href="/datasets/{{ dataset.slug }}">{{ dataset.name }}</a>
+              <p class="row-sub cell-clip">{{ dataset.description }}</p>
+              {% if dataset.tags %}
+              <div class="chip-row">
+                {% for tag in dataset.tags %}<a class="chip chip--tag" href="/catalog?tag={{ tag.name|urlencode }}">#{{ tag.name }}</a>{% endfor %}
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+        <td data-label="Owner">{{ dataset.owner_name }}</td>
+        <td class="num" data-label="Columns">{{ dataset.column_count }}</td>
+        <td class="num" data-label="Queries">{{ dataset.query_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty">
+  <h2>The leaderboard is empty</h2>
+  <p>No datasets have been catalogued yet, so there is nothing to rank. Create the first dataset to start tracking usage.</p>
+  {% if current_user %}
+    <a class="btn btn--primary" href="/datasets/new">New dataset</a>
+  {% else %}
+    <a class="btn btn--primary" href="/login?next=/datasets/new">Sign in to create a dataset</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

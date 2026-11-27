@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Glossary{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Glossary</h1>
+    <p class="page-head__meta">The shared vocabulary behind the metrics — each term shows who defined it and which datasets use it.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel__head">
+      <h2>Terms</h2>
+      <span class="panel__hint">{{ terms|length }} defined</span>
+    </div>
+
+    {% if terms %}
+      <div class="term-list">
+        {% for term in terms %}
+        <article class="term-card">
+          <div class="term-card__head">
+            <h3>{{ term.term }}</h3>
+            <span class="small muted">Defined by {{ term.creator_name }} · {{ term.created_at|human_date }}</span>
+          </div>
+          <p class="term-card__def">{{ term.definition }}</p>
+          {% if term.datasets %}
+            <div class="chip-row">
+              {% for dataset in term.datasets %}
+                <a class="chip chip--tag" href="/datasets/{{ dataset.slug }}">{{ dataset.name }}</a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small muted">Not attached to a dataset yet.</p>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty empty--inline">
+        <h2>No glossary terms yet</h2>
+        <p>Define the first term — it becomes attachable to any dataset you own, and readers land here to learn what the metric means.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel panel--tint">
+    <div class="panel__head"><h2>Define a term</h2></div>
+    {% if current_user %}
+      {% if errors %}
+        <div class="notice notice--error" role="alert">
+          {% for message in errors.values() %}{{ message }}{% endfor %}
+        </div>
+      {% endif %}
+      <form method="post" action="/glossary" novalidate>
+        <div class="stack stack--tight">
+          <div class="field">
+            <label class="field__label" for="term">Term</label>
+            <input class="input" id="term" name="term" type="text" value="{{ values.term }}"
+                   placeholder="Active Customer" autocomplete="off" required
+                   {% if errors.term %}aria-invalid="true" aria-describedby="term-error"{% endif %}>
+            {% if errors.term %}<p class="field__error" id="term-error">{{ errors.term }}</p>{% endif %}
+          </div>
+          <div class="field">
+            <label class="field__label" for="definition">Definition</label>
+            <textarea class="textarea" id="definition" name="definition" rows="4" required
+                      placeholder="What the term means, and how it should be calculated."
+                      {% if errors.definition %}aria-invalid="true" aria-describedby="definition-error"{% endif %}>{{ values.definition }}</textarea>
+            {% if errors.definition %}<p class="field__error" id="definition-error">{{ errors.definition }}</p>{% endif %}
+          </div>
+          <button class="btn btn--primary" type="submit" data-busy="Saving…">Create term</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="small muted">Sign in to add a definition to the glossary.</p>
+      <div class="form-actions">
+        <a class="btn btn--primary" href="/login?next=/glossary">Sign in</a>
+        <a class="btn btn--secondary" href="/signup">Create an account</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

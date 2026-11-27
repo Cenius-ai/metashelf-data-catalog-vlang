@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Catalog{% endblock %}
+
+{% block filterbar %}
+<div class="filterbar">
+  <div class="filterbar__inner">
+    <form class="search" method="get" action="/catalog" role="search">
+      <label class="visually-hidden" for="q">Search datasets</label>
+      <input class="input search__input" id="q" name="q" type="search" value="{{ query }}"
+             placeholder="Search names, descriptions, tags and terms" autocomplete="off">
+      <input type="hidden" name="sort" value="{{ sort }}">
+      {% if active_tag %}<input type="hidden" name="tag" value="{{ active_tag }}">{% endif %}
+      {% if active_term %}<input type="hidden" name="term" value="{{ active_term }}">{% endif %}
+      <button class="btn btn--secondary" type="submit">Search</button>
+    </form>
+
+    <div class="pill-group" role="group" aria-label="Sort datasets">
+      <a class="pill" href="/catalog?sort=popular{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if active_tag %}&amp;tag={{ active_tag|urlencode }}{% endif %}{% if active_term %}&amp;term={{ active_term|urlencode }}{% endif %}"
+         {% if sort == 'popular' %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>Popular</a>
+      <a class="pill" href="/catalog?sort=recent{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if active_tag %}&amp;tag={{ active_tag|urlencode }}{% endif %}{% if active_term %}&amp;term={{ active_term|urlencode }}{% endif %}"
+         {% if sort == 'recent' %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>Recent</a>
+    </div>
+
+    {% if active_tag or active_term %}
+      <a class="btn btn--ghost btn--sm" href="/catalog{% if query %}?q={{ query|urlencode }}{% endif %}">
+        Clear {% if active_tag %}tag: {{ active_tag }}{% else %}term: {{ active_term }}{% endif %}
+      </a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Catalog</h1>
+    <p class="page-head__meta">
+      {% if is_filtered %}
+        {{ result_count }} dataset{% if result_count != 1 %}s{% endif %} match{% if result_count == 1 %}es{% endif %}
+        {% if query %}“{{ query }}”{% endif %}
+        {% if active_tag %}tagged <strong>{{ active_tag }}</strong>{% endif %}
+        {% if active_term %}using the term <strong>{{ active_term }}</strong>{% endif %}
+        · {{ catalog_size }} live in total
+      {% else %}
+        {{ result_count }} live dataset{% if result_count != 1 %}s{% endif %} ranked by all-time query usage
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-head__actions">
+    {% if current_user %}
+      <a class="btn btn--primary" href="/datasets/new">New dataset</a>
+    {% endif %}
+    <a class="btn btn--secondary" href="/leaderboard">Popularity leaderboard</a>
+  </div>
+</div>
+
+{% if result_count == 0 %}
+  {% if is_filtered %}
+    <div class="empty">
+      <h2>No datasets match that search</h2>
+      <p>
+        {% if query %}Nothing matched “{{ query }}”.{% endif %}
+        Try a shorter phrase, or clear the filters to see all {{ catalog_size }} live datasets.
+      </p>
+      <a class="btn btn--primary" href="/catalog">Clear search</a>
+    </div>
+  {% else %}
+    <div class="empty">
+      <h2>Nothing catalogued yet</h2>
+      <p>The catalog is empty. Create the first dataset so its schema, tags and owners are discoverable.</p>
+      {% if current_user %}
+        <a class="btn btn--primary" href="/datasets/new">Create your first dataset</a>
+      {% else %}
+        <a class="btn btn--primary" href="/signup">Create an account</a>
+        <a class="btn btn--secondary" href="/login?next=/datasets/new">Sign in</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Datasets ordered by {{ 'recent' if sort == 'recent' else 'popularity' }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Dataset</th>
+          <th scope="col">Owner</th>
+          <th scope="col" class="num">Columns</th>
+          <th scope="col" class="num">Queries</th>
+          <th scope="col">Updated</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dataset in datasets %}
+        <tr>
+          <td class="cell-main" data-label="">
+            <div class="dataset-head">
+              <span class="mark mark--sm" aria-hidden="true"><span>{{ dataset.name|initial }}</span></span>
+              <div class="dataset-head__body">
+                <a class="row-title" href="/datasets/{{ dataset.slug }}">{{ dataset.name }}</a>
+                <p class="row-sub cell-clip">{{ dataset.description }}</p>
+                <div class="chip-row">
+                  {% if dataset.archived_at %}<span class="status status--archived">Archived</span>{% endif %}
+                  {% for tag in dataset.tags %}
+                    <a class="chip chip--tag" href="/catalog?tag={{ tag.name|urlencode }}">#{{ tag.name }}</a>
+                  {% endfor %}
+                  {% for term in dataset.terms %}
+                    <a class="chip chip--term" href="/catalog?term={{ term.term|urlencode }}">{{ term.term }}</a>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </td>
+          <td data-label="Owner">{{ dataset.owner_name }}</td>
+          <td class="num" data-label="Columns">{{ dataset.column_count }}</td>
+          <td class="num" data-label="Queries">{{ dataset.query_count|thousands }}</td>
+          <td data-label="Updated"><span title="{{ dataset.updated_at }}">{{ dataset.updated_at|relative_time }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Requests{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Ownership requests</h1>
+    <p class="page-head__meta">
+      {% if is_admin %}As a catalog admin you can approve any request.
+      {% else %}Requests on the datasets you own, plus the requests you sent.{% endif %}
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--secondary" href="/catalog">Browse the catalog</a>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel__head">
+    <h2>Incoming — awaiting your decision</h2>
+    <span class="panel__hint">{{ pending_incoming|length }} pending</span>
+  </div>
+
+  {% if pending_incoming %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Pending ownership requests</caption>
+      <thead>
+        <tr>
+          <th scope="col">Dataset</th>
+          <th scope="col">Requested by</th>
+          <th scope="col">Message</th>
+          <th scope="col">Requested</th>
+          <th scope="col" class="col-tight">Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in pending_incoming %}
+        <tr>
+          <td data-label="Dataset"><a class="row-title" href="/datasets/{{ item.dataset_slug }}">{{ item.dataset_name }}</a>
+            <p class="row-sub">Owner: {{ item.owner_name }}</p>
+          </td>
+          <td data-label="Requested by">{{ item.requester_name }}<br><span class="small muted">{{ item.requester_email }}</span></td>
+          <td data-label="Message">{{ item.message or '—' }}</td>
+          <td data-label="Requested">{{ item.created_at|relative_time }}</td>
+          <td data-label="Decision" class="col-tight">
+            <div class="form-actions">
+              <form method="post" action="/requests/{{ item.id }}/approve"
+                    data-confirm="Approve this request and transfer ownership to {{ item.requester_name }}?">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <button class="btn btn--primary btn--sm" type="submit" data-busy="Approving…">Approve</button>
+              </form>
+              <form method="post" action="/requests/{{ item.id }}/reject"
+                    data-confirm="Reject this ownership request?">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <button class="btn btn--danger btn--sm" type="submit" data-busy="Rejecting…">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty empty--inline">
+    <h2>No ownership requests yet</h2>
+    <p>When someone asks to steward one of your datasets it lands here. Browse the catalog to request a dataset you would like to own.</p>
+    <a class="btn btn--primary" href="/catalog">Browse the catalog</a>
+  </div>
+  {% endif %}
+</section>
+
+{% if decided_incoming %}
+<section class="panel">
+  <div class="panel__head"><h2>Decided incoming</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Dataset</th>
+          <th scope="col">Requested by</th>
+          <th scope="col">Status</th>
+          <th scope="col">Decided</th>
+          <th scope="col">Decided by</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in decided_incoming %}
+        <tr>
+          <td data-label="Dataset"><a class="row-title" href="/datasets/{{ item.dataset_slug }}">{{ item.dataset_name }}</a></td>
+          <td data-label="Requested by">{{ item.requester_name }}</td>
+          <td data-label="Status"><span class="status status--{{ item.status }}">{{ item.status|capitalize }}</span></td>
+          <td data-label="Decided">{{ item.decided_at|human_date }}</td>
+          <td data-label="Decided by">{{ item.decider_name or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel__head">
+    <h2>Your requests</h2>
+    <span class="panel__hint">{{ outgoing|length }} sent</span>
+  </div>
+  {% if outgoing %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Dataset</th>
+          <th scope="col">Status</th>
+          <th scope="col">Requested</th>
+          <th scope="col">Decided</th>
+          <th scope="col">Decided by</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in outgoing %}
+        <tr>
+          <td data-label="Dataset"><a class="row-title" href="/datasets/{{ item.dataset_slug }}">{{ item.dataset_name }}</a>
+            <p class="row-sub">{{ item.message or 'No message sent.' }}</p>
+          </td>
+          <td data-label="Status"><span class="status status--{{ item.status }}">{{ item.status|capitalize }}</span></td>
+          <td data-label="Requested">{{ item.created_at|human_date }}</td>
+          <td data-label="Decided">{{ item.decided_at|human_date if item.decided_at else '—' }}</td>
+          <td data-label="Decided by">{{ item.decider_name or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="small muted">You have not requested ownership of any dataset. Open a dataset you do not own and use “Request ownership”.</p>
+  {% endif %}
+</section>
+{% endblock %}

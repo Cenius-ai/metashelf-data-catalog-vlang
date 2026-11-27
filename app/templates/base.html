@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Catalog{% endblock %} · Metashelf Data Catalog</title>
+  <meta name="description" content="Metashelf Data Catalog — browse datasets, schemas, tags and glossary terms, ranked by query popularity.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="/catalog">
+        <span class="brand__mark" aria-hidden="true">M</span>
+        <span class="brand__name">Metashelf</span>
+        <span class="brand__sub">Data Catalog</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a class="main-nav__link" href="/catalog"{% if active_nav == 'catalog' %} aria-current="page"{% endif %}>Catalog</a>
+        <a class="main-nav__link" href="/glossary"{% if active_nav == 'glossary' %} aria-current="page"{% endif %}>Glossary</a>
+        <a class="main-nav__link" href="/leaderboard"{% if active_nav == 'leaderboard' %} aria-current="page"{% endif %}>Leaderboard</a>
+        {% if current_user %}
+        <a class="main-nav__link" href="/requests"{% if active_nav == 'requests' %} aria-current="page"{% endif %}>
+          Requests{% if nav_pending %}<span class="badge-count" aria-hidden="true">{{ nav_pending }}</span><span class="visually-hidden">{{ nav_pending }} pending request{% if nav_pending != 1 %}s{% endif %}</span>{% endif %}
+        </a>
+        <a class="main-nav__link" href="/dashboard"{% if active_nav == 'dashboard' %} aria-current="page"{% endif %}>Dashboard</a>
+        {% endif %}
+      </nav>
+
+      <div class="topbar__spacer"></div>
+
+      <div class="topbar__actions">
+        {% if current_user %}
+          <a class="btn btn--primary btn--sm" href="/datasets/new">New dataset</a>
+          <span class="user-chip" title="{{ current_user.display_name }}">
+            <span class="user-chip__avatar" aria-hidden="true">{{ current_user.display_name|initial }}</span>
+            <span class="user-chip__name">{{ current_user.display_name }}</span>
+            {% if current_user.is_admin %}<span class="user-chip__role">Admin</span>{% endif %}
+          </span>
+          <form method="post" action="/logout">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button class="btn btn--ghost btn--sm" type="submit" data-busy="Signing out…">Sign out</button>
+          </form>
+        {% else %}
+          <a class="btn btn--ghost btn--sm" href="/login">Sign in</a>
+          <a class="btn btn--primary btn--sm" href="/signup">Sign up</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% block filterbar %}{% endblock %}
+
+  <main id="main" class="canvas">
+    {% set notice_messages = {
+      'signed-out': 'You have signed out.',
+      'created': 'Dataset created — add its schema columns next.',
+      'updated': 'Dataset saved.',
+      'archived': 'Dataset archived. It no longer appears in the catalog.',
+      'restored': 'Dataset restored to the catalog.',
+      'column-added': 'Column added to the schema.',
+      'column-removed': 'Column removed and the remaining columns renumbered.',
+      'tag-added': 'Tag attached to this dataset.',
+      'tag-removed': 'Tag detached from this dataset.',
+      'term-attached': 'Glossary term attached.',
+      'term-detached': 'Glossary term detached.',
+      'request-sent': 'Ownership request sent. The dataset owner will review it in Requests.',
+      'term-created': 'Glossary term created.',
+      'approved': 'Request approved — ownership transferred to the requester.',
+      'rejected': 'Request rejected.',
+      'already-decided': 'That request had already been decided.',
+      'you-own-this': 'You already own this dataset.'
+    } %}
+    {% if notice and notice in notice_messages %}
+      <div class="notice notice--success" role="status">{{ notice_messages[notice] }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <span>Metashelf Data Catalog · Starlette + Uvicorn + SQLite</span>
+      <span>Demo data resets with <code>python3 -m app.seed</code></span>
+    </div>
+  </footer>
+</body>
+</html>

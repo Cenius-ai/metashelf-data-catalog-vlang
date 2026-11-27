@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}{{ dataset.name }}{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="dataset-head">
+    <span class="mark mark--lg mark--breathe" aria-hidden="true"><span>{{ dataset.name|initial }}</span></span>
+    <div class="dataset-head__body">
+      <div class="chip-row">
+        {% if dataset.archived_at %}
+          <span class="status status--archived">Archived {{ dataset.archived_at|relative_time }}</span>
+        {% else %}
+          <span class="status status--live">Live</span>
+        {% endif %}
+        {% for tag in dataset_tags %}
+          <a class="chip chip--tag" href="/catalog?tag={{ tag.name|urlencode }}">#{{ tag.name }}</a>
+        {% endfor %}
+        {% for term in dataset_terms %}
+          <a class="chip chip--term" href="/catalog?term={{ term.term|urlencode }}">{{ term.term }}</a>
+        {% endfor %}
+      </div>
+      <h1>{{ dataset.name }}</h1>
+      <p class="mono-id">/datasets/{{ dataset.slug }}</p>
+      <p class="dataset-desc">{{ dataset.description }}</p>
+      <div class="meta-line">
+        <span>Owner <strong>{{ dataset.owner_name }}</strong></span>
+        <span>Queries <strong>{{ dataset.query_count|thousands }}</strong> all time</span>
+        <span>Last query <strong>{{ (last_query_at|relative_time) if last_query_at else '—' }}</strong></span>
+        <span>Columns <strong>{{ columns|length }}</strong></span>
+        <span>Created <strong>{{ dataset.created_at|human_date }}</strong></span>
+        <span>Updated <strong>{{ dataset.updated_at|relative_time }}</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  {% if read_only %}
+    <div class="notice notice--info" role="status">
+      This dataset is archived and read-only. Restore it to change its schema, tags or terms.
+    </div>
+  {% endif %}
+
+  <div class="page-head__actions">
+    {% if can_edit %}
+      <a class="btn btn--primary" href="/datasets/{{ dataset.slug }}/edit">Edit dataset</a>
+      {% if dataset.archived_at %}
+        <form method="post" action="/datasets/{{ dataset.slug }}/unarchive">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <button class="btn btn--secondary" type="submit" data-busy="Restoring…">Unarchive</button>
+        </form>
+      {% else %}
+        <button class="btn btn--danger" type="button" data-reveal-target="#archive-confirm"
+                aria-expanded="false" aria-controls="archive-confirm">Archive dataset</button>
+      {% endif %}
+    {% elif current_user %}
+      {% if my_pending_request %}
+        <span class="status status--pending">Ownership request pending</span>
+        <a class="btn btn--secondary" href="/requests">View my requests</a>
+      {% else %}
+        <a class="btn btn--primary" href="#request-form">Request ownership</a>
+      {% endif %}
+    {% else %}
+      <a class="btn btn--secondary" href="/login?next=/datasets/{{ dataset.slug }}">Sign in to request ownership</a>
+    {% endif %}
+    <a class="btn btn--ghost" href="/catalog">Back to catalog</a>
+  </div>
+
+  {% if can_manage and not dataset.archived_at %}
+  <div id="archive-confirm" hidden>
+    <div class="notice notice--info">
+      <form method="post" action="/datasets/{{ dataset.slug }}/archive" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <p class="small">Archiving hides this dataset from the catalog and search. You can restore it at any time.</p>
+        <button class="btn btn--danger" type="submit" data-busy="Archiving…">Confirm archive</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if request_error %}
+    <div class="notice notice--error" role="alert">{{ request_error }}</div>
+  {% endif %}
+
+  {% if current_user and not is_owner and not my_pending_request %}
+  <div id="request-form">
+    <form method="post" action="/datasets/{{ dataset.slug }}/requests" class="panel panel--tint">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <div class="field">
+        <label class="field__label" for="request-message">Message to the owner (optional)</label>
+        <textarea class="textarea" id="request-message" name="message" maxlength="500"
+                  placeholder="Why you should steward this dataset — team, refresh plan, anything the owner should know."></textarea>
+        <p class="field__hint">The current owner or a catalog admin approves the transfer.</p>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn--primary" type="submit" data-busy="Sending…">Send ownership request</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <div class="stack">
+    <section class="panel" id="schema">
+      <div class="panel__head">
+        <h2>Schema</h2>
+        <span class="panel__hint">{{ columns|length }} column{% if columns|length != 1 %}s{% endif %}</span>
+      </div>
+
+      {% if columns %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption class="visually-hidden">Ordered column definitions for {{ dataset.name }}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="num col-tight">#</th>
+              <th scope="col">Column</th>
+              <th scope="col">Type</th>
+              <th scope="col">Nullability</th>
+              <th scope="col">Description</th>
+              {% if can_manage %}<th scope="col" class="col-tight">Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for column in columns %}
+            <tr>
+              <td class="num" data-label="Position">{{ column.ordinal }}</td>
+              <td data-label="Column"><code>{{ column.name }}</code></td>
+              <td data-label="Type"><span class="type-pill">{{ column.data_type }}</span></td>
+              <td data-label="Nullability">
+                <span class="nullable-pill{% if not column.nullable %} nullable-pill--no{% endif %}">
+                  {{ 'nullable' if column.nullable else 'required' }}
+                </span>
+              </td>
+              <td data-label="Description">{{ column.description or '—' }}</td>
+              {% if can_manage %}
+              <td data-label="Actions" class="col-tight">
+                <form method="post" action="/datasets/{{ dataset.slug }}/columns/{{ column.id }}/delete"
+                      data-confirm="Remove the column {{ column.name }} from this dataset?">
+                  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                  <button class="btn btn--ghost btn--sm" type="submit" aria-label="Delete column {{ column.name }}">Remove</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty empty--inline">
+        <h2>No columns yet</h2>
+        {% if can_manage %}
+          <p>The schema is empty. Add the first column so consumers know what this dataset contains.</p>
+        {% else %}
+          <p>The owner has not documented any columns yet. Ask them to fill in the schema, or request ownership to do it yourself.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if can_manage %}
+      <hr class="divider">
+      <h3>Add a column</h3>
+      {% if column_error %}
+        <div class="notice notice--error" role="alert">{{ column_error }}</div>
+      {% endif %}
+      <form method="post" action="/datasets/{{ dataset.slug }}/columns" class="form-grid">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <div class="field">
+          <label class="field__label" for="column-name">Column name</label>
+          <input class="input" id="column-name" name="name" type="text" value="{{ column_values.name }}"
+                 placeholder="event_type" autocomplete="off" required
+                 {% if column_error %}aria-invalid="true"{% endif %}>
+        </div>
+        <div class="field">
+          <label class="field__label" for="column-type">Data type</label>
+          <select class="select" id="column-type" name="data_type">
+            {% for type_name in DATA_TYPES %}
+              <option value="{{ type_name }}"{% if column_values.data_type == type_name %} selected{% endif %}>{{ type_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="column-description">Description</label>
+          <input class="input" id="column-description" name="description" type="text"
+                 value="{{ column_values.description }}" placeholder="What the column holds" autocomplete="off">
+        </div>
+        <div class="field">
+          <span class="field__label">Nullability</span>
+          <label class="checkbox-row">
+            <input type="checkbox" name="nullable" value="1"{% if column_values.nullable %} checked{% endif %}>
+            Nullable
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit" data-busy="Adding…">Add column</button>
+        </div>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel" id="tags">
+      <div class="panel__head">
+        <h2>Tags</h2>
+        <a class="panel__hint" href="/catalog">Browse by tag</a>
+      </div>
+      {% if dataset_tags %}
+        <div class="chip-row">
+          {% for tag in dataset_tags %}
+            <span class="chip chip--tag">
+              <a href="/catalog?tag={{ tag.name|urlencode }}">#{{ tag.name }}</a>
+              {% if can_manage %}
+              <form method="post" action="/datasets/{{ dataset.slug }}/tags/{{ tag.id }}/delete">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <button class="chip__remove" type="submit" aria-label="Remove tag {{ tag.name }}">×</button>
+              </form>
+              {% endif %}
+            </span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted small">No tags yet.{% if can_manage %} Attach one below so the catalog can filter on it.{% endif %}</p>
+      {% endif %}
+
+      {% if can_manage %}
+        {% if tag_error %}<div class="notice notice--error" role="alert">{{ tag_error }}</div>{% endif %}
+        <hr class="divider">
+        <form method="post" action="/datasets/{{ dataset.slug }}/tags" class="inline-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <div class="field">
+            <label class="field__label" for="tag-select">Attach existing tag</label>
+            <select class="select" id="tag-select" name="tag_id">
+              {% for tag in all_tags %}
+                <option value="{{ tag.id }}">{{ tag.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn--secondary" type="submit" data-busy="Attaching…">Attach</button>
+        </form>
+        <form method="post" action="/datasets/{{ dataset.slug }}/tags" class="inline-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <div class="field">
+            <label class="field__label" for="tag-new">Create a new tag</label>
+            <input class="input" id="tag-new" name="new_tag" type="text" placeholder="experiments" autocomplete="off">
+          </div>
+          <button class="btn btn--secondary" type="submit" data-busy="Creating…">Create &amp; attach</button>
+        </form>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="terms">
+      <div class="panel__head">
+        <h2>Glossary terms</h2>
+        <a class="panel__hint" href="/glossary">Glossary</a>
+      </div>
+      {% if dataset_terms %}
+        <div class="chip-row">
+          {% for term in dataset_terms %}
+            <span class="chip chip--term">
+              <a href="/catalog?term={{ term.term|urlencode }}">{{ term.term }}</a>
+              {% if can_manage %}
+              <form method="post" action="/datasets/{{ dataset.slug }}/terms/{{ term.id }}/delete">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <button class="chip__remove" type="submit" aria-label="Detach term {{ term.term }}">×</button>
+              </form>
+              {% endif %}
+            </span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted small">No glossary terms attached.</p>
+      {% endif %}
+
+      {% if can_manage %}
+        {% if term_error %}<div class="notice notice--error" role="alert">{{ term_error }}</div>{% endif %}
+        {% if all_terms %}
+        <hr class="divider">
+        <form method="post" action="/datasets/{{ dataset.slug }}/terms" class="inline-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <div class="field">
+            <label class="field__label" for="term-select">Attach a term</label>
+            <select class="select" id="term-select" name="term">
+              {% for term in all_terms %}
+                <option value="{{ term.term }}">{{ term.term }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn--secondary" type="submit" data-busy="Attaching…">Attach term</button>
+        </form>
+        {% else %}
+        <p class="small muted">No glossary terms exist yet — <a href="/glossary">create one first</a>.</p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel__head"><h2>Stewardship</h2></div>
+      <div class="meta-line">
+        <span>Owner <strong>{{ dataset.owner_name }}</strong></span>
+        <span>Contact <strong>{{ dataset.owner_email }}</strong></span>
+      </div>
+      <hr class="divider">
+      <div class="meta-line">
+        <span>Created <strong>{{ dataset.created_at|human_date }}</strong></span>
+        <span>Last updated <strong>{{ dataset.updated_at|relative_time }}</strong></span>
+        {% if dataset.archived_at %}<span>Archived <strong>{{ dataset.archived_at|human_date }}</strong></span>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

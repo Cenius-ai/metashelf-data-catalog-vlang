@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{% if dataset %}Edit {{ dataset.name }}{% else %}New dataset{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>{% if dataset %}Edit dataset{% else %}New dataset{% endif %}</h1>
+    <p class="page-head__meta">
+      {% if dataset %}
+        Update the description, tags and glossary terms for <strong>{{ dataset.name }}</strong>.
+        The URL stays stable unless the name changes.
+      {% else %}
+        Document a dataset so consumers can find its schema, owner and definitions.
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="{% if dataset %}/datasets/{{ dataset.slug }}{% else %}/catalog{% endif %}">Cancel</a>
+  </div>
+</div>
+
+<form method="post" action="{% if dataset %}/datasets/{{ dataset.slug }}/edit{% else %}/datasets{% endif %}" novalidate
+      class="panel">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+
+  <div class="stack">
+    <div class="field">
+      <label class="field__label" for="name">Name</label>
+      <input class="input" id="name" name="name" type="text" value="{{ values.name }}"
+             placeholder="Customer Orders" autocomplete="off" required
+             {% if errors.name %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+      <p class="field__hint">The URL slug is derived from the name, with a numeric suffix if it is already taken.</p>
+      {% if errors.name %}<p class="field__error" id="name-error">{{ errors.name }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="description">Description</label>
+      <textarea class="textarea" id="description" name="description" rows="4" required
+                placeholder="One row per order line, totals normalised to the settlement currency."
+                {% if errors.description %}aria-invalid="true" aria-describedby="description-error"{% endif %}>{{ values.description }}</textarea>
+      {% if errors.description %}<p class="field__error" id="description-error">{{ errors.description }}</p>{% endif %}
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label class="field__label" for="tag_ids">Tags</label>
+        <select class="select" id="tag_ids" name="tag_id" multiple size="6">
+          {% for tag in all_tags %}
+            <option value="{{ tag.id }}"{% if tag.id in values.tag_ids %} selected{% endif %}>{{ tag.name }}</option>
+          {% endfor %}
+        </select>
+        <p class="field__hint">Hold <kbd>Ctrl</kbd>/<kbd>⌘</kbd> to select several. New tags are created from the dataset page.</p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="term_ids">Glossary terms</label>
+        <select class="select" id="term_ids" name="term_id" multiple size="6">
+          {% for term in all_terms %}
+            <option value="{{ term.id }}"{% if term.id in values.term_ids %} selected{% endif %}>{{ term.term }}</option>
+          {% endfor %}
+        </select>
+        {% if not all_terms %}<p class="field__hint">No terms exist yet — create them on the <a href="/glossary">glossary</a>.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit" data-busy="Saving…">
+        {% if dataset %}Save dataset{% else %}Create dataset{% endif %}
+      </button>
+      <a class="btn btn--ghost" href="{% if dataset %}/datasets/{{ dataset.slug }}{% else %}/catalog{% endif %}">Cancel</a>
+    </div>
+  </div>
+</form>
+
+{% if dataset %}
+<section class="panel">
+  <div class="panel__head">
+    <h2>Lifecycle</h2>
+    {% if dataset.archived_at %}
+      <span class="status status--archived">Archived {{ dataset.archived_at|relative_time }}</span>
+    {% else %}
+      <span class="status status--live">Live in the catalog</span>
+    {% endif %}
+  </div>
+  {% if dataset.archived_at %}
+    <p class="small muted">This dataset is hidden from the catalog and search. Restoring puts it back at its ranking position.</p>
+    <form method="post" action="/datasets/{{ dataset.slug }}/unarchive" class="form-actions">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <button class="btn btn--secondary" type="submit" data-busy="Restoring…">Unarchive dataset</button>
+    </form>
+  {% else %}
+    <p class="small muted">Archiving hides this dataset from the catalog and search. Nothing is deleted, and you can restore it later.</p>
+    <div class="form-actions">
+      <button class="btn btn--danger" type="button" data-reveal-target="#archive-confirm-edit"
+              aria-expanded="false" aria-controls="archive-confirm-edit">Archive dataset</button>
+    </div>
+    <div id="archive-confirm-edit" hidden>
+      <div class="notice notice--info">
+        <form method="post" action="/datasets/{{ dataset.slug }}/archive" class="inline-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <p class="small">Hide <strong>{{ dataset.name }}</strong> from the catalog until you restore it.</p>
+          <button class="btn btn--danger" type="submit" data-busy="Archiving…">Confirm archive</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

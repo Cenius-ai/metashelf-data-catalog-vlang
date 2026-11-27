@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <section class="auth-pitch">
+    <span class="eyebrow">Join the catalog</span>
+    <h1>Catalog your first dataset in under a minute.</h1>
+    <p>An account is created locally in this deployment — there is no e-mail confirmation step, so you can start documenting data immediately.</p>
+    <ul class="auth-points">
+      <li>Create datasets and keep their schemas current.</li>
+      <li>Tag and define the vocabulary your team shares.</li>
+      <li>Hand over stewardship through approval, not Slack DMs.</li>
+    </ul>
+  </section>
+
+  <section class="auth-card" aria-labelledby="signup-heading">
+    <h2 id="signup-heading">Create your account</h2>
+    <p class="auth-card__sub">No e-mail confirmation — the account is usable straight away.</p>
+
+    <form method="post" action="/signup" novalidate>
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <div class="stack stack--tight">
+        <div class="field">
+          <label class="field__label" for="display_name">Display name</label>
+          <input class="input" id="display_name" name="display_name" type="text"
+                 autocomplete="name" value="{{ display_name }}" required
+                 {% if errors.display_name %}aria-invalid="true" aria-describedby="display_name-error"{% endif %}>
+          <p class="field__hint">Shown as the dataset owner across the catalog.</p>
+          {% if errors.display_name %}<p class="field__error" id="display_name-error">{{ errors.display_name }}</p>{% endif %}
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="email">Work e-mail</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="username"
+                 inputmode="email" value="{{ email }}" required
+                 {% if errors.email %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+          {% if errors.email %}<p class="field__error" id="email-error">{{ errors.email }}</p>{% endif %}
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="password">Password</label>
+          <div class="password-row">
+            <input class="input" id="password" name="password" type="password"
+                   autocomplete="new-password" required minlength="8"
+                   {% if errors.password %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+            <button class="btn btn--secondary" type="button" data-password-toggle
+                    data-target="#password" aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+          <p class="field__hint">At least 8 characters. Your password is stored as a salted PBKDF2 hash.</p>
+          {% if errors.password %}<p class="field__error" id="password-error">{{ errors.password }}</p>{% endif %}
+        </div>
+
+        <button class="btn btn--primary btn--block" type="submit" data-busy="Creating account…">Create account</button>
+      </div>
+    </form>
+
+    <p class="auth-switch">Already registered? <a href="/login">Sign in</a>.</p>
+  </section>
+</div>
+{% endblock %}

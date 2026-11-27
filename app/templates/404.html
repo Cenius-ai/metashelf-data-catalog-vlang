@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+
+{% block content %}
+<div class="panel auth-card">
+  <span class="eyebrow">404 · Not found</span>
+  <h1>We could not find that page</h1>
+  <p class="dataset-desc">
+    {% if missing_slug %}
+      <code>{{ missing_slug }}</code> does not match a dataset, page or route in this catalog.
+      It may have been renamed, or the link is out of date.
+    {% else %}
+      The page you asked for does not exist. It may have been renamed, or the link is out of date.
+    {% endif %}
+  </p>
+  <div class="form-actions">
+    <a class="btn btn--primary" href="/catalog">Browse the catalog</a>
+    <a class="btn btn--secondary" href="/glossary">Glossary</a>
+    <a class="btn btn--ghost" href="/leaderboard">Leaderboard</a>
+  </div>
+</div>
+{% endblock %}
