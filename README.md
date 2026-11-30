@@ -33,7 +33,7 @@ See [`INSTALL.md`](INSTALL.md) for full setup and usage instructions.
 
 ## Architecture
 
-The repository contains 86 files of V source, organised under `app/`, `tests/`. Starting up is just `./install.sh`: it installs what is needed and pre-fills the database so you have data to work with straight away. Installation walkthrough: [`INSTALL.md`](INSTALL.md).
+The repository contains 74 files of V source, organised under `app/`, `tests/`. Starting up is just `./install.sh`: it installs what is needed and pre-fills the database so you have data to work with straight away. Installation walkthrough: [`INSTALL.md`](INSTALL.md).
 
 ## Features
 
